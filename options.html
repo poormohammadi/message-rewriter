@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Message Rewriter settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Message Rewriter</h1>
+      <p class="lead">
+        Uses <strong>your</strong> API key. Recommended free path:
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Gemini API key</a>
+        (Google AI Studio). ChatGPT free chat login is not an API key.
+      </p>
+
+      <form id="settings-form">
+        <label>
+          Provider
+          <select id="provider" name="provider">
+            <option value="gemini">Gemini (free tier available)</option>
+            <option value="openai">OpenAI (paid API credits)</option>
+          </select>
+        </label>
+
+        <label>
+          API key
+          <input id="apiKey" name="apiKey" type="password" autocomplete="off" placeholder="Paste key" />
+        </label>
+
+        <label>
+          Model <span class="hint">(optional — leave blank for default)</span>
+          <input
+            id="model"
+            name="model"
+            type="text"
+            placeholder="gemini-helium or gpt-4o-mini"
+          />
+        </label>
+
+        <label>
+          Default tone
+          <select id="defaultTone" name="defaultTone">
+            <option value="professional">Professional</option>
+            <option value="friendly">Friendly</option>
+            <option value="concise">Concise</option>
+            <option value="grammar">Fix grammar</option>
+            <option value="english">→ English</option>
+          </select>
+        </label>
+
+        <div class="actions">
+          <button type="submit">Save</button>
+          <button type="button" id="toggle-key" class="secondary">Show key</button>
+        </div>
+      </form>
+
+      <p id="status" class="status" hidden></p>
+
+      <section class="help">
+        <h2>How to use</h2>
+        <ol>
+          <li>Save a Gemini or OpenAI key here.</li>
+          <li>Open Slack / Gmail / LinkedIn / any site with a text box.</li>
+          <li>Click the draft field. Nothing appears on the page while you type.</li>
+          <li>Click the Message Rewriter button in the Chrome toolbar and pick a tone.</li>
+          <li>The draft is replaced in place.</li>
+        </ol>
+        <p>
+          Free tip: Gemini AI Studio keys usually work without a credit card, with daily quotas.
+          OpenAI API needs billing on the OpenAI platform (separate from ChatGPT Plus).
+        </p>
+      </section>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>
