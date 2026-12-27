@@ -1,42 +1,68 @@
 # Message Rewriter
 
-Lightweight Chrome extension (MV3) that rewrites drafts **in place** on Slack, Gmail, LinkedIn, and any other site with a text field — using **your own** Gemini or OpenAI API key.
+Chrome extension that rewrites a draft **in place** on Slack, Gmail, LinkedIn, and any other page with a text field. It uses **your own** Gemini or OpenAI API key. Nothing sits on the page while you type.
 
-## Free vs paid
+## What it does
 
-| Provider | Works with free chat account? | Notes |
-| --- | --- | --- |
-| **Gemini** | Use a **Google AI Studio API key** | Best free option. Free quota from [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Default model: `gemini-helium`. |
-| **OpenAI** | No — ChatGPT login ≠ API key | Needs [platform.openai.com](https://platform.openai.com) billing / credits. Default model: `gpt-4o-mini`. |
-
-ChatGPT Free / Plus does **not** give you an API token you can paste here.
-
-## Install (Chrome / Edge / Brave / Arc)
-
-1. Open `chrome://extensions`
-2. Enable **Developer mode**
-3. **Load unpacked** → select this folder
-4. Open the extension **Options** (or the toolbar popup → Open settings)
-5. Paste a Gemini API key from a personal (non-company) account, save
-
-## Use
-
-1. Click the draft field and type. Nothing appears on the page.
+1. Click the draft field and write normally.
 2. Click the **Message Rewriter** button in the Chrome toolbar.
-3. Pick a tone from the dropdown: Professional / Friendly / Concise / Fix grammar / → English
-4. The field text is replaced in place
+3. Choose a tone: Professional, Friendly, Concise, Fix grammar, or → English.
+4. The field text is replaced with the rewrite.
+
+The extension remembers the last field you clicked, including fields inside iframes.
+
+## Free or paid
+
+| Provider | Free chat account enough? | Notes |
+| --- | --- | --- |
+| **Gemini** | Use a Google AI Studio API key | Best free path. Create a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Default model: `gemini-helium`. |
+| **OpenAI** | No. A ChatGPT login is not an API key | Needs API credits on [platform.openai.com](https://platform.openai.com). Default model: `gpt-4o-mini`. |
+
+## Install
+
+1. Download or clone this repository.
+2. Open `chrome://extensions`.
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and select this folder.
+5. Pin **Message Rewriter** to the toolbar.
+6. Open the extension **Settings**, paste your API key, and save.
+
+Works in Chrome, Edge, Brave, and Arc.
+
+## Settings
+
+- **Provider**: Gemini or OpenAI
+- **API key**: stored only in this browser profile
+- **Model**: optional. Leave blank for the default
+- **Default tone**: saved with the other settings
+
+After you change the files, open `chrome://extensions` and click **Reload** on Message Rewriter, then refresh the page.
 
 ## Privacy
 
-- API key is stored in `chrome.storage.local` on this browser profile only (not synced)
-- Draft text is sent only to the provider you chose (Gemini or OpenAI), only when you click a tone
-- Nothing is sent to a third-party rewrite SaaS
+- The API key stays in `chrome.storage.local` on this browser profile. It is not synced.
+- Draft text is sent only to the provider you chose, and only when you pick a tone.
+- No third-party rewrite service sits in between.
 
-## Files
+## Permissions
 
-- `manifest.json` — MV3 config
-- `background.js` — Gemini / OpenAI calls
-- `content.js` — remembers the focused draft and rewrites it
-- `popup.html` / `popup.js` — toolbar dropdown with rewrite tones
-- `options.*` — settings page
-- `popup.*` — quick status + link to settings
+| Permission | Why it is needed |
+| --- | --- |
+| `storage` | Save the provider, key, model, and default tone |
+| `activeTab` | Reach the tab where you asked for a rewrite |
+| `generativelanguage.googleapis.com` | Call Gemini |
+| `api.openai.com` | Call OpenAI |
+| Page access on `http` and `https` | Read and replace the draft in the field you selected |
+
+## Project files
+
+- `manifest.json` — Manifest V3 config
+- `background.js` — provider calls and rewrite routing
+- `content.js` — remembers the focused field and writes the result back
+- `popup.html` / `popup.js` — toolbar menu
+- `options.html` / `options.js` / `options.css` — settings page
+- `icons/` — toolbar icons
+
+## License
+
+MIT
