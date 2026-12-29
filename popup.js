@@ -33,6 +33,7 @@ async function runRewrite(tone) {
     }
 
     setStatus('Done')
+    window.close()
   } catch (error) {
     setStatus(error?.message || String(error), true)
   } finally {

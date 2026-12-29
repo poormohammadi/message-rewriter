@@ -1,1 +1,78 @@
-/* Rewrite UI lives in the toolbar dropdown, not on the page. */
+/* Shown only while a rewrite is running (or briefly when it fails). */
+.mr-indicator {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  margin: 0;
+  padding: 6px;
+  border: 2px solid #0f9d8a;
+  border-radius: 8px;
+  pointer-events: none;
+  animation: mr-pulse 1.2s ease-in-out infinite;
+}
+
+.mr-indicator.mr-compact {
+  align-items: center;
+  padding: 0 6px;
+}
+
+.mr-indicator-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(360px, 90vw);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #12110f;
+  color: #fff;
+  font: 500 12px/16px system-ui, sans-serif;
+  letter-spacing: normal;
+  text-align: left;
+}
+
+.mr-indicator-spinner {
+  flex: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: mr-spin 0.7s linear infinite;
+}
+
+.mr-indicator.mr-failed {
+  border-color: #c0392b;
+  animation: none;
+}
+
+.mr-failed .mr-indicator-pill {
+  border-radius: 8px;
+  background: #c0392b;
+}
+
+.mr-failed .mr-indicator-spinner {
+  display: none;
+}
+
+@keyframes mr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mr-pulse {
+  50% {
+    border-color: rgba(15, 157, 138, 0.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mr-indicator,
+  .mr-indicator-spinner {
+    animation: none;
+  }
+}

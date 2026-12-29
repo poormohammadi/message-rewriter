@@ -1,5 +1,6 @@
 ;(() => {
   let activeEl = null
+  let busy = false
 
   document.addEventListener('focusin', onFocusIn, true)
   document.addEventListener('mousedown', onMouseDown, true)
@@ -7,11 +8,22 @@
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message?.type !== 'REWRITE_ACTIVE') return false
 
+    if (busy) {
+      sendResponse({ ok: false, busy: true, error: 'Still rewriting…' })
+      return false
+    }
+
+    // A field that was focused before this script loaded never fired focusin.
     if (!activeEl || !document.contains(activeEl)) {
+      activeEl = findEditable(document.activeElement)
+    }
+
+    if (!activeEl) {
       sendResponse({ ok: false, error: 'Click a draft field first, then open Rewrite.' })
       return false
     }
 
+    busy = true
     rewriteActive(message.tone)
       .then((text) => sendResponse({ ok: true, text }))
       .catch((error) =>
@@ -20,6 +32,9 @@
           error: error?.message || String(error),
         }),
       )
+      .finally(() => {
+        busy = false
+      })
     return true
   })
 
@@ -36,6 +51,13 @@
   }
 
   function remember(el) {
+    // After the extension reloads, this copy is orphaned and can no longer talk to it.
+    if (!chrome.runtime?.id) {
+      document.removeEventListener('focusin', onFocusIn, true)
+      document.removeEventListener('mousedown', onMouseDown, true)
+      return
+    }
+
     activeEl = el
     chrome.runtime.sendMessage({ type: 'FIELD_FOCUSED' }).catch(() => {})
   }
@@ -48,7 +70,12 @@
       return node
     }
 
-    if (node.isContentEditable) return node
+    if (node.isContentEditable) {
+      // Take the whole editor, not the single line that was clicked.
+      let host = node
+      while (host.parentElement?.isContentEditable) host = host.parentElement
+      return host
+    }
 
     const editable = node.closest?.(
       'textarea, input[type="text"], input:not([type]), [contenteditable="true"], [contenteditable=""]',
@@ -61,22 +88,76 @@
   }
 
   async function rewriteActive(tone) {
-    const text = readText(activeEl)
-    if (!text.trim()) {
-      throw new Error('Type a draft first.')
+    // Keep the field we started with, even if focus moves while we wait.
+    const field = activeEl
+    const indicator = showIndicator(field)
+
+    try {
+      const text = readText(field)
+      if (!text.trim()) {
+        throw new Error('Type a draft first.')
+      }
+
+      const response = await chrome.runtime.sendMessage({
+        type: 'REWRITE',
+        payload: { text, tone },
+      })
+
+      if (!response?.ok) {
+        throw new Error(response?.error || 'Rewrite failed.')
+      }
+
+      writeText(field, response.text)
+      indicator.done()
+      return response.text
+    } catch (error) {
+      indicator.fail(error?.message || String(error))
+      throw error
+    }
+  }
+
+  // Drawn over the field, never inside its text, so editors are not disturbed.
+  function showIndicator(field) {
+    const box = document.createElement('div')
+    const pill = document.createElement('div')
+    const spinner = document.createElement('span')
+    const label = document.createElement('span')
+
+    box.className = 'mr-indicator'
+    pill.className = 'mr-indicator-pill'
+    pill.setAttribute('role', 'status')
+    spinner.className = 'mr-indicator-spinner'
+    label.textContent = 'Rewriting…'
+
+    pill.append(spinner, label)
+    box.append(pill)
+    document.documentElement.append(box)
+
+    let frame = 0
+    const place = () => {
+      const rect = field.getBoundingClientRect()
+      box.style.left = `${rect.left}px`
+      box.style.top = `${rect.top}px`
+      box.style.width = `${rect.width}px`
+      box.style.height = `${rect.height}px`
+      box.classList.toggle('mr-compact', rect.height < 48)
+      frame = requestAnimationFrame(place)
+    }
+    place()
+
+    const remove = () => {
+      cancelAnimationFrame(frame)
+      box.remove()
     }
 
-    const response = await chrome.runtime.sendMessage({
-      type: 'REWRITE',
-      payload: { text, tone },
-    })
-
-    if (!response?.ok) {
-      throw new Error(response?.error || 'Rewrite failed.')
+    return {
+      done: remove,
+      fail(message) {
+        box.classList.add('mr-failed')
+        label.textContent = message
+        setTimeout(remove, 3500)
+      },
     }
-
-    writeText(activeEl, response.text)
-    return response.text
   }
 
   function readText(el) {

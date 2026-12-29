@@ -20,16 +20,19 @@ chrome.runtime.onInstalled.addListener(() => {
   )
 })
 
-let lastFocus = null
-
-chrome.action.onClicked?.addListener?.(() => {
-  chrome.runtime.openOptionsPage()
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command === 'rewrite-draft') {
+    rewriteFromShortcut(tab)
+  }
 })
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === 'FIELD_FOCUSED') {
     if (sender.tab?.id != null) {
-      lastFocus = { tabId: sender.tab.id, frameId: sender.frameId ?? 0 }
+      // Session storage survives the service worker going to sleep.
+      chrome.storage.session.set({
+        lastFocus: { tabId: sender.tab.id, frameId: sender.frameId ?? 0 },
+      })
     }
     return false
   }
@@ -67,23 +70,61 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return false
 })
 
-async function forwardRewrite(tone) {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+async function rewriteFromShortcut(tab) {
+  await showBadge('…', 'Rewriting…')
+
+  try {
+    const { defaultTone } = await getSettings()
+    const result = await forwardRewrite(defaultTone, tab)
+    // A second key press: the first run still owns the badge.
+    if (result?.busy) return
+    if (!result?.ok) {
+      throw new Error(result?.error || 'Rewrite failed.')
+    }
+    await showBadge('', 'Rewrite draft')
+  } catch (error) {
+    await showBadge('!', error?.message || String(error))
+  }
+}
+
+async function showBadge(text, title) {
+  await chrome.action.setBadgeText({ text })
+  await chrome.action.setTitle({ title })
+}
+
+async function forwardRewrite(tone, targetTab) {
+  const tab = targetTab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0]
   if (!tab?.id) {
     throw new Error('No active tab.')
   }
 
+  const { lastFocus } = await chrome.storage.session.get('lastFocus')
   const frameId = lastFocus?.tabId === tab.id ? lastFocus.frameId : 0
 
+  const request = { type: 'REWRITE_ACTIVE', tone }
+  let response
+
   try {
-    const response = await chrome.tabs.sendMessage(
-      tab.id,
-      { type: 'REWRITE_ACTIVE', tone },
-      { frameId },
-    )
-    return response || { ok: false, error: 'Click a draft field first, then open Rewrite.' }
+    response = await chrome.tabs.sendMessage(tab.id, request, { frameId })
+  } catch (error) {
+    // Tabs opened before the extension was installed or reloaded have no live script.
+    // Any other failure must not inject a second copy and rewrite twice.
+    if (!/Receiving end does not exist/.test(error?.message)) throw error
+    await injectContentScript(tab.id, frameId)
+    response = await chrome.tabs.sendMessage(tab.id, request, { frameId })
+  }
+
+  return response || { ok: false, error: 'Click a draft field first, then open Rewrite.' }
+}
+
+async function injectContentScript(tabId, frameId) {
+  const target = { tabId, frameIds: [frameId] }
+
+  try {
+    await chrome.scripting.insertCSS({ target, files: ['content.css'] })
+    await chrome.scripting.executeScript({ target, files: ['content.js'] })
   } catch (_error) {
-    throw new Error('Click a draft field on this page first, then open Rewrite.')
+    throw new Error('Rewrite can’t run on this page.')
   }
 }
 
@@ -118,7 +159,7 @@ async function rewrite({ text, tone }) {
 }
 
 async function rewriteWithGemini(apiKey, model, instruction, text) {
-  const modelId = (model || 'gemini-helium').trim()
+  const modelId = (model || 'gemini-3.5-flash-lite').trim()
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`
 
   const response = await fetch(url, {

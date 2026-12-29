@@ -7,7 +7,9 @@ Chrome extension that rewrites a draft **in place** on Slack, Gmail, LinkedIn, a
 1. Click the draft field and write normally.
 2. Click the **Message Rewriter** button in the Chrome toolbar.
 3. Choose a tone: Professional, Friendly, Concise, Fix grammar, or → English.
-4. The field text is replaced with the rewrite.
+4. The field text is replaced with the rewrite. A spinner sits on the field while it works.
+
+Faster: press **Alt+Shift+R** (Option+Shift+R on Mac) while you are in the field. It rewrites with your default tone, with no menu. Change the keys at `chrome://extensions/shortcuts`.
 
 The extension remembers the last field you clicked, including fields inside iframes.
 
@@ -15,7 +17,7 @@ The extension remembers the last field you clicked, including fields inside ifra
 
 | Provider | Free chat account enough? | Notes |
 | --- | --- | --- |
-| **Gemini** | Use a Google AI Studio API key | Best free path. Create a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Default model: `gemini-helium`. |
+| **Gemini** | Use a Google AI Studio API key | Best free path. Create a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Default model: `gemini-3.5-flash-lite`. |
 | **OpenAI** | No. A ChatGPT login is not an API key | Needs API credits on [platform.openai.com](https://platform.openai.com). Default model: `gpt-4o-mini`. |
 
 ## Install
@@ -50,6 +52,7 @@ After you change the files, open `chrome://extensions` and click **Reload** on M
 | --- | --- |
 | `storage` | Save the provider, key, model, and default tone |
 | `activeTab` | Reach the tab where you asked for a rewrite |
+| `scripting` | Start the page script in a tab that was already open before install or reload |
 | `generativelanguage.googleapis.com` | Call Gemini |
 | `api.openai.com` | Call OpenAI |
 | Page access on `http` and `https` | Read and replace the draft in the field you selected |

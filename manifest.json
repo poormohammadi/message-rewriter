@@ -3,13 +3,21 @@
   "name": "Message Rewriter",
   "version": "1.0.0",
   "description": "Rewrite drafts in Slack, Gmail, LinkedIn and more with your own Gemini or OpenAI key.",
-  "permissions": ["storage", "activeTab"],
+  "permissions": ["storage", "activeTab", "scripting"],
   "host_permissions": [
     "https://generativelanguage.googleapis.com/*",
     "https://api.openai.com/*"
   ],
   "background": {
     "service_worker": "background.js"
+  },
+  "commands": {
+    "rewrite-draft": {
+      "suggested_key": {
+        "default": "Alt+Shift+R"
+      },
+      "description": "Rewrite the draft with the default tone"
+    }
   },
   "content_scripts": [
     {
